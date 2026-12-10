@@ -21,6 +21,7 @@ spec:
         - proxbench.aboft.local:9100
         - minipc.aboft.local:9100
         - archtop.aboft.local:9100
+        - amd-halo.aboft.local:9100 # ollama gpu box (strix halo 128gb)
   relabelings:
     - sourceLabels: [__address__]
       targetLabel: instance

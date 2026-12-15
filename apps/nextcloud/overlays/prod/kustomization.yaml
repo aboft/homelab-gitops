@@ -3,3 +3,11 @@ kind: Kustomization
 
 resources:
   - ../../base
+
+# Apply after the Traefik listener rollout. A websecure HTTP router would
+# intercept this hostname before the Nextcloud TLS passthrough route.
+patches:
+  - path: ingress-entrypoints.yaml
+    target:
+      kind: Ingress
+      name: nextcloud-ingress

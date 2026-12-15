@@ -23,16 +23,49 @@ providers:
   kubernetesCRD:
     enabled: true
 
+  # Stage this listener on all replicas before moving the Nextcloud Ingress.
+  # TLS stays intact until the dedicated entrypoint; preserve the peer locally.
+  file:
+    enabled: true
+    content: |
+      tcp:
+        routers:
+          nextcloud:
+            entryPoints: [websecure]
+            rule: HostSNI(`nextcloud.aboft.dev`)
+            tls:
+              passthrough: true
+            service: nextcloud
+        services:
+          nextcloud:
+            loadBalancer:
+              serversTransport: nextcloud
+              servers:
+                - address: 127.0.0.1:9443
+        serversTransports:
+          nextcloud:
+            proxyProtocol:
+              version: 2
+
 ports:
   web:
+    asDefault: true
     expose:
       default: true
     exposedPort: 80
 
   websecure:
+    asDefault: true
     expose:
       default: true
     exposedPort: 443
+
+# Loopback only, never a Service port. Keep the shared read timeout at 60s.
+additionalArguments:
+  - --entryPoints.nextcloud.address=127.0.0.1:9443
+  - --entryPoints.nextcloud.http.tls=true
+  - --entryPoints.nextcloud.proxyProtocol.trustedIPs=127.0.0.1/32
+  - --entryPoints.nextcloud.transport.respondingTimeouts.readTimeout=600s
 
 logs:
   general:

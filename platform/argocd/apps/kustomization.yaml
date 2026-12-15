@@ -11,6 +11,7 @@ resources:
   - metallb.yaml
   - cert-manager.yaml
   - traefik.yaml
+  - traefik-public.yaml
   - jellyfin.yaml
   - nextcloud.yaml
   - media.yaml

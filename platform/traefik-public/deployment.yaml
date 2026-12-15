@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik-public
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: traefik-public
+  template:
+    metadata:
+      labels:
+        app: traefik-public
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: traefik-public
+      containers:
+        - name: traefik
+          image: docker.io/library/traefik:v3.7.1@sha256:6b9cbca6fac42ab0075f5437d8dc1685cfd188626d8d515839ea94f8b6271c42
+          args:
+            - --global.checknewversion=false
+            - --global.sendanonymoususage=false
+            - --entrypoints.websecure.address=:8443
+            - --entrypoints.websecure.transport.respondingtimeouts.readtimeout=600s
+            - --entrypoints.health.address=:8080
+            - --ping.entrypoint=health
+            - --providers.file.directory=/etc/traefik/dynamic
+            - --providers.file.watch=true
+            # Shared links may contain tokens in the request path.
+            - --accesslog=false
+          ports:
+            - name: websecure
+              containerPort: 8443
+            - name: health
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: health
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: dynamic
+              mountPath: /etc/traefik/dynamic
+              readOnly: true
+      volumes:
+        # Watch the whole projection so cert-manager renewals trigger a reload.
+        - name: dynamic
+          projected:
+            defaultMode: 0440
+            sources:
+              - configMap:
+                  name: traefik-public-routes
+              - secret:
+                  name: nextcloud-tls
+                  items:
+                    - key: tls.crt
+                      path: tls.crt
+                    - key: tls.key
+                      path: tls.key

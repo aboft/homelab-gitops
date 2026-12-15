@@ -1,0 +1,20 @@
+http:
+  routers:
+    nextcloud:
+      entryPoints: [websecure]
+      rule: Host(`nextcloud.aboft.dev`)
+      service: nextcloud
+      tls: {}
+  services:
+    nextcloud:
+      loadBalancer:
+        servers:
+          - url: http://nextcloud.nextcloud.svc.cluster.local:80
+
+tls:
+  options:
+    default:
+      sniStrict: true
+  certificates:
+    - certFile: /etc/traefik/dynamic/tls.crt
+      keyFile: /etc/traefik/dynamic/tls.key

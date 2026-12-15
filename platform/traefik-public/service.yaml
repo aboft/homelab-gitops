@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik-public
+  labels:
+    app: traefik-public
+  annotations:
+    metallb.io/address-pool: traefik-public
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 192.168.88.11
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app: traefik-public
+  ports:
+    - name: https
+      port: 443
+      targetPort: websecure

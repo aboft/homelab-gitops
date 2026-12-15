@@ -1,0 +1,17 @@
+# File-only Traefik: the chart mounts an API token even with RBAC disabled.
+# Run beside the existing certificate so no Secret discovery or copying is needed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: nextcloud
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  - name: traefik-public-routes
+    files:
+      - routes.yaml
+generatorOptions:
+  disableNameSuffixHash: true

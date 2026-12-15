@@ -4,6 +4,18 @@ kind: Kustomization
 resources:
   - ../../base
 
+# Keep web and cron on the running 33.0.5 image across rescheduling.
+images:
+  - name: nextcloud
+    digest: sha256:56bdc45109067500fd0832fa64832b7c77a167d9394cbf5f0f4b59740b94194d
+
+# Keep the content hash: a subPath mount only refreshes on pod replacement.
+configMapGenerator:
+  - name: nextcloud-uploads
+    namespace: nextcloud
+    files:
+      - zz-upload.config.php
+
 # Apply after the Traefik listener rollout. A websecure HTTP router would
 # intercept this hostname before the Nextcloud TLS passthrough route.
 patches:
@@ -11,3 +23,7 @@ patches:
     target:
       kind: Ingress
       name: nextcloud-ingress
+  - path: upload-config.yaml
+    target:
+      kind: Deployment
+      name: nextcloud

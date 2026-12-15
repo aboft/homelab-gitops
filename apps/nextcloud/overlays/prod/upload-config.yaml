@@ -1,0 +1,24 @@
+# Append the file mount after the existing config directory on the PVC.
+- op: test
+  path: /spec/template/spec/containers/0/name
+  value: nextcloud
+- op: add
+  path: /spec/template/spec/volumes/-
+  value:
+    name: upload-config
+    configMap:
+      name: nextcloud-uploads
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts/-
+  value:
+    name: upload-config
+    mountPath: /var/www/html/config/zz-upload.config.php
+    subPath: zz-upload.config.php
+    readOnly: true
+- op: add
+  path: /spec/template/spec/containers/0/readinessProbe
+  value:
+    httpGet:
+      path: /status.php
+      port: 80
+    timeoutSeconds: 5
